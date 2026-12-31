@@ -4,9 +4,10 @@ A lightweight, offline daily journal: to-dos, schedule, notes and reflection.
 
 ![PonderLog in the Neon Night theme](screenshots/neon.png)
 
-- One page per day. Unfinished to-dos carry over to today.
-- Everything saves as you type.
-- Four themes, picked from the ⚙ menu:
+Key Features:
+- Unfinished to-dos carry over to today
+- Everything saves as you type
+- Four themes
 
 | Space Odyssey | Sketchpad | Coffee |
 |---|---|---|
@@ -36,13 +37,14 @@ brew install python@3.15
 open PonderLog.app
 ```
 
-Building needs internet once, to download [pywebview](https://pywebview.flowrl.com). Keep the folder where it is, because the app runs from it. If you move it, run `./make-app.sh` again.
-
-Use the app or the browser, not both at once: the last one to save a day wins.
+Building needs internet once to download [pywebview](https://pywebview.flowrl.com). Keep the folder where it is because the app runs from it. If you move it run `./make-app.sh` again.
 
 ## Your journal
 
-Entries are saved in the `PonderLog` folder in your home folder, one JSON file per day. Nothing leaves your Mac. The files are **not encrypted**, so anyone who can open your account's files can read them. To back up your journal, copy that folder.
+Entries are saved in the `PonderLog` folder in your home folder, with one JSON file per day. 
+Privacy note: 
+- Nothing leaves your Mac
+- BUT the files are **not encrypted**, so anyone who can open your account's files can read them
 
 To keep it somewhere else when running in the browser, set `PONDERLOG_DATA`:
 
