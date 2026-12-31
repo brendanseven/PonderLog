@@ -1,0 +1,10 @@
+# Journal entries: never commit these
+entries/
+*.tmp
+????-??-??.json
+settings.json
+
+.venv/
+PonderLog.app/
+__pycache__/
+.DS_Store

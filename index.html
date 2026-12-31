@@ -1,0 +1,615 @@
+<!doctype html>
+<html lang="en" data-theme="neon">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PonderLog</title>
+<style>
+  /* Themes, picked in settings and saved to settings.json. Fonts are built into macOS, so no internet needed.
+     Coffee (default): browns, parchment writing boxes, typewriter type, forest green accents, amber times. */
+  :root {
+    color-scheme: light dark;  /* native checkboxes, pickers and scrollbars go dark too */
+    --bg: #efe4d0; --card: #f8f1e3; --text: #3a2a1c; --muted: #8c7660; --line: #ddcdb3;
+    --accent: #1f4426; --accent-soft: #dbe5d3; --warm: #a65a2a; --done: #b8a68c; --error: #a8402f;
+    --field: #f3e6c4; --field-text: #3a2a1c; --field-line: #d6c194; --field-scheme: light;
+    --field-shadow: inset 0 0 14px rgb(140 95 35 / .18);
+    --shadow: 0 1px 2px rgb(60 40 20 / .08), 0 4px 16px rgb(60 40 20 / .06); --glow: none;
+    --head: "American Typewriter", "Courier New", monospace; --ui: Rockwell, Georgia, serif;  /* thicker body text; typewriter stays on headers */
+    --write: 17px/1.7 var(--ui);
+  }
+  /* Mode picked in settings; neon and space set their own color-scheme later, so they stay dark. */
+  :root[data-mode=light] { color-scheme: light; }
+  :root[data-mode=dark] { color-scheme: dark; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #1a1410; --card: #2a2019; --text: #eadbc4; --muted: #9a8468; --line: #3d3026;
+      --accent: #4b7d40; --accent-soft: #24301f; --warm: #d39a5c; --done: #6b5a48; --error: #d98a72;
+      --field: #d6c39a; --field-text: #2e2216; --field-line: #b8a275;  /* aged, dimmer parchment for night */
+      --field-shadow: inset 0 0 16px rgb(90 55 15 / .35); --shadow: 0 2px 12px rgb(0 0 0 / .3); }
+  }
+  /* Neon night: vaporwave blues, pinks and purples; always dark. */
+  :root[data-theme=neon] { color-scheme: dark;
+    --bg: linear-gradient(180deg, #0c0a1d 0%, #1b0f33 60%, #2e0d3f 100%) fixed;
+    --card: rgb(22 16 48 / .88); --text: #ece4ff; --muted: #958cc0; --line: #3a2d6b;
+    --accent: #ff4fd8; --accent-soft: #3a1745; --warm: #4de1ff; --done: #5b5480; --error: #ff6b8b;
+    --field: #0f0c26; --field-text: #e8f6ff; --field-line: #2f5bd8; --field-scheme: dark;
+    --field-shadow: inset 0 0 12px rgb(77 225 255 / .12);
+    --shadow: 0 0 0 1px rgb(77 225 255 / .12), 0 0 26px rgb(155 89 255 / .22);
+    --glow: 0 0 6px rgb(255 79 216 / .75), 0 0 18px rgb(255 79 216 / .35);
+    --head: Krungthep, "Avenir Next Condensed", sans-serif; --ui: ui-monospace, Menlo, monospace;
+    --write: 15px/1.7 var(--ui);
+  }
+  /* Space odyssey: starfield and nebula drawn with gradients (no images), nebula lavender, Futura; always dark. */
+  :root[data-theme=space] { color-scheme: dark;
+    /* uneven tile sizes so the repeating star layers don't line up into a visible grid */
+    --bg: radial-gradient(1.5px 1.5px at 25px 35px, #fff 50%, transparent) 0 0 / 173px 167px fixed,
+      radial-gradient(1px 1px at 140px 90px, #cfe3ff 50%, transparent) 0 0 / 241px 229px fixed,
+      radial-gradient(1px 1px at 60px 200px, #fff 50%, transparent) 0 0 / 307px 283px fixed,
+      radial-gradient(1.2px 1.2px at 190px 40px, #e3d6ff 50%, transparent) 0 0 / 389px 359px fixed,
+      radial-gradient(2px 2px at 330px 260px, #fff 40%, transparent) 0 0 / 457px 433px fixed,
+      radial-gradient(1px 1px at 400px 120px, #b9c8ff 50%, transparent) 0 0 / 521px 499px fixed,
+      radial-gradient(ellipse at 85% 10%, rgb(120 70 200 / .35), transparent 55%) fixed,
+      radial-gradient(ellipse at 5% 95%, rgb(30 110 170 / .3), transparent 50%) fixed, #04050d;
+    --card: rgb(10 14 32 / .93); --text: #e4e9f4; --muted: #8590ad; --line: #232b4a;
+    --accent: #c4adff; --accent-soft: #2a2440; --warm: #8fd3ff; --done: #4d5574; --error: #ff8a7a;
+    --field: rgb(5 8 20 / .85); --field-text: #eef2ff; --field-line: #34406b; --field-scheme: dark;
+    --field-shadow: inset 0 0 14px rgb(143 211 255 / .08);
+    --shadow: 0 0 0 1px rgb(143 211 255 / .06), 0 8px 30px rgb(0 0 0 / .5);
+    --glow: 0 0 10px rgb(196 173 255 / .5);
+    --head: Futura, "Avenir Next", sans-serif; --ui: "Avenir Next", Futura, sans-serif;
+    --write: 500 16px/1.7 var(--ui);
+  }
+  :root[data-theme=space] h2, :root[data-theme=space] #settings h3 { text-transform: uppercase; letter-spacing: .12em; }
+  :root[data-theme=space] h1 { letter-spacing: .04em; }
+  :root[data-theme=space] body { font-weight: 500; }  /* Avenir Next regular reads thin on dark */
+  /* Sketchpad: light is sepia graph paper on a kraft-paper desk (brown pencil, red-pencil times); dark is a
+     brown-line architect's print. All brown, never blue. Grids are gradients: a pair of
+     1px lines per spacing. Marker Felt headers, Chalkboard SE body. */
+  :root[data-theme=sketch] {
+    --bg: linear-gradient(rgb(90 55 25 / .18) 1px, transparent 1px) 0 0 / 100px 100px,
+      linear-gradient(90deg, rgb(90 55 25 / .18) 1px, transparent 1px) 0 0 / 100px 100px,
+      linear-gradient(rgb(90 55 25 / .08) 1px, transparent 1px) 0 0 / 20px 20px,
+      linear-gradient(90deg, rgb(90 55 25 / .08) 1px, transparent 1px) 0 0 / 20px 20px, #d8c4a2;
+    --card: #fbf8f0; --text: #3a2c20; --muted: #8f7b66; --line: #e0d4c2;
+    --accent: #6b3f1d; --accent-soft: #efe2d0; --warm: #b23a26; --done: #b5a691; --error: #b23a26;
+    --field: linear-gradient(rgb(140 90 45 / .17) 1px, transparent 1px) 0 0 / 18px 18px,
+      linear-gradient(90deg, rgb(140 90 45 / .17) 1px, transparent 1px) 0 0 / 18px 18px, #fdfbf5;
+    --field-text: #33261b; --field-line: #d9c4a6; --field-scheme: light; --field-shadow: none;
+    --shadow: 0 1px 2px rgb(0 0 0 / .1), 0 3px 10px rgb(70 45 20 / .12); --glow: none;
+    --head: "Marker Felt", "Chalkboard SE", sans-serif; --ui: "Chalkboard SE", "Marker Felt", sans-serif;
+    --write: 16px/1.7 var(--ui);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root[data-theme=sketch] {
+      --bg: linear-gradient(rgb(240 215 180 / .11) 1px, transparent 1px) 0 0 / 100px 100px,
+        linear-gradient(90deg, rgb(240 215 180 / .11) 1px, transparent 1px) 0 0 / 100px 100px,
+        linear-gradient(rgb(240 215 180 / .045) 1px, transparent 1px) 0 0 / 20px 20px,
+        linear-gradient(90deg, rgb(240 215 180 / .045) 1px, transparent 1px) 0 0 / 20px 20px, #2b1d13;
+      --card: #3a281b; --text: #f1e4d2; --muted: #b29a7f; --line: rgb(240 215 180 / .2);
+      --accent: #e6c39a; --accent-soft: #4d3524; --warm: #f29a72; --done: #7d6753; --error: #ff9c8a;
+      --field: linear-gradient(rgb(240 215 180 / .07) 1px, transparent 1px) 0 0 / 18px 18px,
+        linear-gradient(90deg, rgb(240 215 180 / .07) 1px, transparent 1px) 0 0 / 18px 18px, #331f14;
+      --field-text: #f6ecdf; --field-line: rgb(240 215 180 / .3); --field-scheme: dark;
+      --shadow: 0 2px 12px rgb(0 0 0 / .35);
+    }
+  }
+  :root[data-theme=sketch] section { border-radius: 3px; }
+  :root[data-theme=sketch] button { border-radius: 4px; }
+  :root[data-theme=sketch] h2, :root[data-theme=sketch] #settings h3 { text-transform: uppercase; letter-spacing: .08em; }
+  :root[data-theme=sketch] h2 { border-bottom: 1px dashed var(--accent); padding-bottom: 4px; }  /* drafting rule line */
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.55 var(--ui); -webkit-font-smoothing: antialiased; }
+  ::selection { background: var(--accent-soft); }
+  ::placeholder { color: var(--muted); opacity: .75; }
+  header { display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    max-width: 1600px; margin: 0 auto; padding: 24px 16px 8px; }
+  h1 { font: 700 28px/1.2 var(--head); margin: 0 auto 0 0; text-shadow: var(--glow); }
+  #status { color: var(--muted); font-size: 13px; min-width: 60px; text-align: right; }
+  #status.error { color: var(--error); }
+  button, input { font: inherit; color: inherit; }
+  button { background: var(--card); border: 1px solid var(--line); border-radius: 999px;
+    padding: 6px 14px; cursor: pointer; transition: background .15s, border-color .15s; }
+  button:hover { border-color: var(--accent); background: var(--accent-soft); }
+  input[type=date], input[type=time], input[type=text], .write { background: var(--field); color: var(--field-text);
+    color-scheme: var(--field-scheme); border: 1px solid var(--field-line); border-radius: 6px; padding: 6px 10px;
+    box-shadow: var(--field-shadow); }
+  input:focus, .write:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  main { display: grid; gap: 16px 0;
+    grid-template-columns: minmax(0, calc(var(--split, 50%) - 8px)) 16px minmax(0, 1fr);
+    max-width: 1600px; margin: 0 auto; padding: 8px 16px 40px; }
+  .divider { cursor: col-resize; touch-action: none; border-radius: 8px; opacity: 0; transition: opacity .15s;
+    background: linear-gradient(var(--accent), var(--accent)) center / 2px 100% no-repeat; }
+  .divider:hover, .divider:active, .divider:focus-visible { opacity: 1; outline: none; }
+  #rowDivider { cursor: row-resize; height: 16px; margin: -16px 0; background-size: 100% 2px; }  /* sits in the column's gap */
+  @media (max-width: 760px) { main { grid-template-columns: minmax(0, 1fr); } #colDivider { display: none; } }
+  .col { display: flex; flex-direction: column; gap: 16px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px;
+    box-shadow: var(--shadow); }
+  h2 { font: 700 20px var(--head); color: var(--accent); text-shadow: var(--glow);
+    margin: 0 0 10px; display: flex; justify-content: space-between; align-items: baseline; }
+  h2 span { font: 13px var(--ui); color: var(--muted); text-shadow: none; }
+  ul { list-style: none; margin: 0 0 10px; padding: 0; }
+  li { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px dashed var(--line); }
+  li span { flex: 1; word-break: break-word; }
+  li.done span, li.done time { color: var(--done); text-decoration: line-through; }
+  .tag { color: var(--warm); border: 1px solid; border-radius: 999px; padding: 0 8px; font-size: 12px; white-space: nowrap; }
+  li input[type=text], li input[type=time] { padding: 2px 8px; }
+  li input[type=text] { flex: 1; min-width: 0; }
+  li [tabindex] { cursor: text; border-radius: 4px; }
+  li time { color: var(--warm); font-variant-numeric: tabular-nums; min-width: 72px; }
+  li .x { border: none; background: none; color: var(--muted); padding: 0 4px; opacity: 0; }
+  li:hover .x, li .x:focus { opacity: 1; }
+  input[type=checkbox] { width: 17px; height: 17px; accent-color: var(--accent); }
+  form { display: flex; gap: 8px; }
+  form input[type=text] { flex: 1; min-width: 0; }
+  .write { font: var(--write); min-height: 180px; padding: 10px 12px;
+    cursor: text; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .write.empty-box::before { content: attr(aria-placeholder); color: var(--muted); opacity: .75; float: left; height: 0; pointer-events: none; }
+  #gear { anchor-name: --gear; padding: 6px 10px; }
+  #settings { position-anchor: --gear; inset: auto; top: anchor(bottom); right: anchor(right); margin: 8px 0 0;
+    background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 14px;
+    padding: 12px 16px; box-shadow: var(--shadow); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+  #settings h3 { font: 700 15px var(--head); color: var(--accent); margin: 0 0 6px; }
+  #themes, #modes, #modes fieldset { flex-direction: column; gap: 4px; }
+  #modes fieldset { display: flex; border: 0; margin: 0; padding: 0; }
+  #modes fieldset:disabled { opacity: .5; }
+  #modes small { display: none; color: var(--muted); font-size: 12px; }
+  #modes fieldset:disabled + small { display: block; }
+  #settings h3 + form + h3 { margin-top: 12px; }
+  #themes label, #modes label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+  input[type=radio] { accent-color: var(--accent); }
+  .empty { color: var(--muted); font-size: 14px; padding: 4px 0 10px; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title"></h1>
+  <span id="status"></span>
+  <button id="prev" title="Previous day (Alt+←)">←</button>
+  <button id="today">Today</button>
+  <button id="next" title="Next day (Alt+→)">→</button>
+  <input type="date" id="picker" aria-label="Pick a date">
+  <button id="gear" popovertarget="settings" title="Settings" aria-label="Settings">⚙︎</button>
+</header>
+<div id="settings" popover>
+  <h3>Theme</h3>
+  <form id="themes">
+    <label><input type="radio" name="theme" value="neon"> Neon Night</label>
+    <label><input type="radio" name="theme" value="space"> Space Odyssey</label>
+    <label><input type="radio" name="theme" value="sketch"> Sketchpad</label>
+    <label><input type="radio" name="theme" value="coffee"> Coffee</label>
+  </form>
+  <h3>Mode</h3>
+  <form id="modes"><fieldset>
+    <label><input type="radio" name="mode" value="system"> Match system</label>
+    <label><input type="radio" name="mode" value="light"> Light</label>
+    <label><input type="radio" name="mode" value="dark"> Dark</label>
+  </fieldset><small>This theme is always dark.</small></form>
+</div>
+<main>
+  <div class="col">
+    <section>
+      <h2>To-do <span id="count"></span></h2>
+      <ul id="todos"></ul>
+      <form id="todoForm"><input type="text" id="todoText" placeholder="Add a to-do and press Enter" aria-label="New to-do"></form>
+    </section>
+    <section>
+      <h2>Schedule</h2>
+      <ul id="schedule"></ul>
+      <form id="schedForm">
+        <input type="time" id="schedTime" aria-label="Time" required>
+        <input type="text" id="schedText" placeholder="What's happening?" aria-label="Event" required>
+        <button>Add</button>
+      </form>
+    </section>
+  </div>
+  <div id="colDivider" class="divider" role="separator" aria-orientation="vertical" aria-label="Column widths" aria-valuemin="25" aria-valuemax="75"
+    aria-valuenow="50" tabindex="0" title="Drag to resize, double-click to reset"></div>
+  <div class="col">
+    <section>
+      <h2>Notes</h2>
+      <div id="notes" class="write" contenteditable="plaintext-only" role="textbox" aria-multiline="true" aria-placeholder="Ideas, thoughts, anything..." aria-label="Notes"></div>
+    </section>
+    <div id="rowDivider" class="divider" role="separator" aria-orientation="horizontal" aria-label="Notes height" aria-valuemin="100" aria-valuemax="2000"
+      aria-valuenow="180" tabindex="0" title="Drag to resize, double-click to reset"></div>
+    <section>
+      <h2>Reflection</h2>
+      <div id="reflection" class="write" contenteditable="plaintext-only" role="textbox" aria-multiline="true" aria-placeholder="How did today go? What are you grateful for? What would you do differently?" aria-label="Reflection"></div>
+    </section>
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const iso = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const dirty = new Map();  // url -> data still to be saved
+let day = iso(new Date()), entry, carried = [], queue = Promise.resolve();
+
+function setStatus(text, error) { $('status').textContent = text; $('status').className = error ? 'error' : ''; }
+
+async function save() {
+  if (!dirty.size) return;
+  for (const [url, data] of dirty) {
+    dirty.delete(url);
+    try {
+      const r = await fetch(url, { method: 'PUT', body: JSON.stringify(data), keepalive: true });
+      if (!r.ok) throw new Error(r.status);
+    } catch (e) {
+      dirty.set(url, data);
+      return setStatus('Not saved - is the server running?', true);
+    }
+  }
+  setStatus('Saved');
+}
+
+// Save on every change, never on a timer, so closing the window can't drop a last edit.
+// Saves run one at a time so an older one can't land after a newer one; bursts coalesce via `dirty`.
+function changed(d = day, e = entry) { store('/api/day/' + d, e); }
+function store(url, data) {
+  dirty.set(url, data); setStatus('Saving...');
+  queue = queue.then(save);
+}
+
+async function load(d) {
+  await queue; await save();  // flush pending edits to the day we're leaving
+  if (dirty.size) return;  // save failed; stay put rather than lose edits
+  const get = async url => (await fetch(url)).json();
+  // Carried to-dos stay in their own day's file; Today only shows them, so a tick or edit counts in both places.
+  const [loaded, older] = await Promise.all([get('/api/day/' + d), d === iso(new Date()) ? get('/api/carry/' + d) : {}]);
+  day = d; entry = loaded;
+  carried = Object.entries(older).flatMap(([from, e]) =>
+    e.todos.filter(t => !t.done || t.doneOn === d).map(t => ({ from, e, t })));
+  const date = new Date(day + 'T12:00');
+  $('title').textContent = date.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+  $('picker').value = day;
+  for (const k in boxes) boxes[k].load(entry[k]);
+  setStatus('');
+  render();
+}
+
+// `owner` is the [day, entry] a row belongs to: the open day, or an earlier one for carried to-dos.
+function item(listEl, html, onRemove, owner = [day, entry]) {
+  const li = document.createElement('li');
+  li.innerHTML = html;
+  const x = document.createElement('button');
+  x.className = 'x'; x.textContent = '×'; x.setAttribute('aria-label', 'Remove');
+  x.onclick = () => { onRemove(); changed(...owner); render(); };
+  li.append(x); listEl.append(li);
+  return li;
+}
+
+// Double-click (or Enter when focused) edits in place; Enter or clicking away keeps it, Escape cancels.
+function editable(el, type, value, commit, owner = [day, entry]) {
+  el.tabIndex = 0; el.title = 'Double-click to edit';
+  const start = () => {
+    const input = document.createElement('input');
+    input.type = type; input.value = value; input.setAttribute('aria-label', 'Edit');
+    let finished = false;
+    const finish = keep => {
+      if (finished) return;
+      finished = true;  // render() below removes the input, which fires blur again
+      const v = input.value.trim();
+      if (keep && v && v !== value) { commit(v); changed(...owner); }
+      render();
+    };
+    input.onkeydown = e => { if (e.key === 'Enter') finish(true); if (e.key === 'Escape') finish(false); };
+    input.onblur = () => finish(true);
+    el.replaceWith(input); input.focus();
+  };
+  el.ondblclick = start;
+  el.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); start(); } };
+}
+
+const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+function render() {
+  const todos = $('todos'); todos.innerHTML = '';
+  carried = carried.filter(c => c.e.todos.includes(c.t));  // drop removed ones
+  const all = [...carried, ...entry.todos.map(t => ({ from: day, e: entry, t }))];
+  all.forEach(({ from, e: own, t }) => {
+    const date = new Date(from + 'T12:00').toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+    const tag = from === day ? '' : `<small class="tag" title="From ${date}">Carry-Over</small>`;
+    const li = item(todos, `<input type="checkbox" ${t.done ? 'checked' : ''} aria-label="Done"><span>${esc(t.text)}</span>${tag}`,
+      () => own.todos.splice(own.todos.indexOf(t), 1), [from, own]);
+    li.classList.toggle('done', !!t.done);
+    li.querySelector('input').onchange = e => {
+      t.done = e.target.checked;
+      if (t.done) t.doneOn = iso(new Date()); else delete t.doneOn;  // keeps it on Today until the day ends
+      changed(from, own); render();
+    };
+    editable(li.querySelector('span'), 'text', t.text, v => t.text = v, [from, own]);
+  });
+  if (!all.length) todos.innerHTML = '<div class="empty">Nothing yet.</div>';
+  const done = all.filter(c => c.t.done).length;
+  $('count').textContent = all.length ? `${done}/${all.length}` : '';
+
+  const sched = $('schedule'); sched.innerHTML = '';
+  entry.schedule.sort((a, b) => a.time.localeCompare(b.time));
+  entry.schedule.forEach((s, i) => {
+    const t = new Date('2000-01-01T' + s.time).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+    const li = item(sched, `<input type="checkbox" ${s.done ? 'checked' : ''} aria-label="Done"><time>${t}</time><span>${esc(s.text)}</span>`,
+      () => entry.schedule.splice(i, 1));
+    li.classList.toggle('done', !!s.done);
+    li.querySelector('input').onchange = e => { s.done = e.target.checked; changed(); render(); };
+    editable(li.querySelector('time'), 'time', s.time, v => s.time = v);
+    editable(li.querySelector('span'), 'text', s.text, v => s.text = v);
+  });
+  if (!entry.schedule.length) sched.innerHTML = '<div class="empty">No plans.</div>';
+}
+
+$('todoForm').onsubmit = e => {
+  e.preventDefault();
+  const text = $('todoText').value.trim();
+  if (!text) return;
+  entry.todos.push({ text, done: false });
+  $('todoText').value = ''; changed(); render();
+};
+$('schedForm').onsubmit = e => {
+  e.preventDefault();
+  entry.schedule.push({ time: $('schedTime').value, text: $('schedText').value.trim() });
+  $('schedText').value = ''; changed(); render();
+  $('schedTime').focus();
+};
+// A plain-text writing box. A textarea can't indent the wrapped part of a bullet, so this is a contenteditable
+// with one <div> per line. Edits are applied to `value` and redrawn here, which is why it keeps its own undo history.
+function writingBox(el, onChange) {
+  let value = '', undo = [], redo = [], last = {};
+  const lines = () => [...el.childNodes];
+
+  function draw() {
+    const want = value.split('\n');
+    while (el.childNodes.length > want.length) el.lastChild.remove();
+    want.forEach((text, i) => {
+      let line = el.childNodes[i];
+      if (line?.nodeName !== 'DIV') {
+        const div = document.createElement('div');
+        line ? line.replaceWith(div) : el.append(div);
+        line = div;
+      }
+      if (line.childNodes.length !== 1 || line.textContent !== text || !text && line.firstChild.nodeName !== 'BR') line.replaceChildren(text || document.createElement('br'));
+    });
+    el.classList.toggle('empty-box', !value);
+    align();
+  }
+
+  // Hang wrapped text under the first letter after "• ", measured because the fonts are proportional.
+  function align() {
+    const widths = {};
+    for (const line of lines()) {
+      const mark = line.textContent.match(/^\s*• /)?.[0];
+      if (mark && !(mark in widths)) {
+        const r = document.createRange();
+        r.setStart(line.firstChild, 0); r.setEnd(line.firstChild, mark.length);
+        widths[mark] = r.getBoundingClientRect().width;
+      }
+      line.style.paddingLeft = mark ? widths[mark] + 'px' : '';
+      line.style.textIndent = mark ? -widths[mark] + 'px' : '';
+    }
+  }
+
+  // Convert between a DOM position and an index into `value`.
+  function index(node, n) {
+    const before = count => lines().slice(0, count).reduce((sum, l) => sum + l.textContent.length + 1, 0);
+    if (node === el) return Math.min(before(n), value.length);
+    let line = node;
+    while (line.parentNode !== el) line = line.parentNode;
+    const r = document.createRange();
+    r.setStart(line, 0); r.setEnd(node, n);
+    return before(lines().indexOf(line)) + r.toString().length;
+  }
+  function point(i) {
+    for (const line of lines()) {
+      if (i <= line.textContent.length) return line.textContent ? [line.firstChild, i] : [line, 0];
+      i -= line.textContent.length + 1;
+    }
+    return [el, el.childNodes.length];
+  }
+
+  function selection() {
+    const s = getSelection();
+    if (!s.rangeCount || !el.contains(s.anchorNode)) return [value.length, value.length];
+    const r = s.getRangeAt(0);
+    return [index(r.startContainer, r.startOffset), index(r.endContainer, r.endOffset)];
+  }
+  function select(start, end = start) {
+    getSelection().setBaseAndExtent(...point(start), ...point(end));
+    // Browsers only follow the caret for their own edits, so scroll to it here.
+    const [node, n] = point(end), r = document.createRange();
+    r.setStart(node, n);
+    let caret = r.getBoundingClientRect();
+    if (!caret.height) caret = (node.nodeType === 3 ? node.parentNode : node).getBoundingClientRect();
+    const gap = 24;
+    if (caret.bottom > innerHeight) scrollBy(0, caret.bottom - innerHeight + gap);
+    else if (caret.top < 0) scrollBy(0, caret.top - gap);
+  }
+
+  function remember(type) {  // quick runs of typing or deleting undo as one step
+    const now = Date.now();
+    if (!type || type !== last.type || now - last.at > 1000) undo.push([value, ...selection()]);
+    last = { type, at: now }; redo = [];
+  }
+  function put(start, end, text, type) {
+    if (start === end && !text) return;
+    remember(type);
+    value = value.slice(0, start) + text + value.slice(end);
+    draw(); select(start + text.length); onChange(value);
+  }
+  function step(from, to) {
+    if (!from.length) return;
+    to.push([value, ...selection()]);
+    const [v, start, end] = from.pop();
+    value = v; last = {};
+    draw(); select(Math.min(start, v.length), Math.min(end, v.length)); onChange(value);
+  }
+
+  // What a delete key removes: the selection, or else one character, word or line (Chrome doesn't report which text).
+  function deletion(type) {
+    const at = selection();
+    if (at[0] !== at[1]) return at;
+    const by = type.includes('Word') ? 'word' : type.includes('SoftLine') ? 'lineboundary'
+      : type.includes('HardLine') ? 'paragraphboundary' : 'character';
+    let range = at;
+    for (const unit of [by, 'character']) {  // already at the line's edge: join it to the next one
+      if (range[0] !== range[1]) break;
+      getSelection().modify('extend', type.includes('Forward') ? 'forward' : 'backward', unit);
+      range = selection();
+    }
+    getSelection().collapse(...point(at[0]));  // so undo puts the caret back here
+    return range;
+  }
+
+  // Accents and other composed input can't be intercepted, so the browser edits the page and we read it back.
+  function readBack() {
+    const v = lines().map(l => l.textContent).join('\n');
+    if (v === value) return;
+    remember('compose');
+    value = v; el.classList.toggle('empty-box', !value); onChange(value);
+  }
+  el.oninput = readBack;
+  el.addEventListener('compositionend', () => setTimeout(() => {
+    readBack();
+    const at = selection();
+    draw(); select(...at);
+  }));
+
+  el.addEventListener('beforeinput', e => {
+    const type = e.inputType;
+    if (type.includes('Composition')) return;
+    e.preventDefault();
+    if (type === 'historyUndo') return step(undo, redo);
+    if (type === 'historyRedo') return step(redo, undo);
+    if (type.startsWith('delete')) return put(...deletion(type), '', type);
+    const r = e.getTargetRanges()[0];  // differs from the selection when spelling is corrected
+    const [start, end] = r ? [index(r.startContainer, r.startOffset), index(r.endContainer, r.endOffset)] : selection();
+    if (type === 'insertParagraph' || type === 'insertLineBreak') put(start, end, '\n');
+    else if (type.startsWith('insert')) {
+      const text = e.data ?? e.dataTransfer?.getData('text/plain') ?? '';
+      put(start, end, text.replace(/\r\n?/g, '\n'), start === end && type === 'insertText' ? type : undefined);
+    }
+  });
+  el.addEventListener('paste', e => {
+    e.preventDefault();
+    put(...selection(), e.clipboardData.getData('text/plain').replace(/\r\n?/g, '\n'));
+  });
+  const copy = e => {
+    const [start, end] = selection();
+    e.preventDefault();
+    if (start === end) return;
+    e.clipboardData.setData('text/plain', value.slice(start, end));
+    if (e.type === 'cut') put(start, end, '');
+  };
+  el.addEventListener('copy', copy);
+  el.addEventListener('cut', copy);
+  el.addEventListener('dragstart', e => e.preventDefault());
+  el.addEventListener('keydown', e => {
+    if (e.isComposing) return;
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
+      e.preventDefault();
+      e.shiftKey ? step(redo, undo) : step(undo, redo);
+    } else listKeys(e, box);
+  });
+
+  const box = {
+    get value() { return value; }, selection, select, put, align,
+    load(text) { value = text; undo = []; redo = []; last = {}; draw(); },
+  };
+  return box;
+}
+const boxes = {};
+for (const k of ['notes', 'reflection']) boxes[k] = writingBox($(k), v => { entry[k] = v; changed(); });
+
+// Bullets and indents: "- " or "* " at a line start becomes "• ", Enter continues a bullet
+// (Enter on an empty one ends the list), Tab / Shift+Tab indent or outdent the selected lines.
+function listKeys(e, box) {
+  const v = box.value, [s, end] = box.selection();
+  const ls = v.lastIndexOf('\n', s - 1) + 1, before = v.slice(ls, s);
+  if (e.key === ' ' && s === end && /^\s*[-*]$/.test(before)) {
+    e.preventDefault(); box.put(s - 1, s, '• ');
+  } else if (e.key === 'Enter' && !e.shiftKey && s === end) {
+    const m = before.match(/^(\s*)• /);
+    if (!m) return;
+    e.preventDefault();
+    let le = v.indexOf('\n', s); if (le < 0) le = v.length;
+    if (before === m[0] && s === le) box.put(ls, s, '');  // empty bullet: end the list
+    else box.put(s, s, '\n' + m[1] + '• ');
+  } else if (e.key === 'Tab' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+    e.preventDefault();
+    const last = end > s && v[end - 1] === '\n' ? end - 1 : end;  // a selection ending at a line start skips that line
+    let le = v.indexOf('\n', last); if (le < 0) le = v.length;
+    const block = v.slice(ls, le);
+    const out = e.shiftKey ? block.replace(/^ {1,2}/gm, '') : block.replace(/^/gm, '  ');
+    if (out === block) return;
+    box.put(ls, le, out);
+    if (s === end) { const c = Math.max(ls, s + out.length - block.length); box.select(c); }
+    else box.select(ls, ls + out.length);
+  }
+}
+
+const shift = n => { const d = new Date(day + 'T12:00'); d.setDate(d.getDate() + n); load(iso(d)); };
+$('prev').onclick = () => shift(-1);
+$('next').onclick = () => shift(1);
+$('today').onclick = () => load(iso(new Date()));
+$('picker').onchange = e => e.target.value && load(e.target.value);
+document.addEventListener('keydown', e => {
+  if (e.altKey && e.key === 'ArrowLeft') shift(-1);
+  if (e.altKey && e.key === 'ArrowRight') shift(1);
+});
+addEventListener('beforeunload', e => { if (dirty.size) e.preventDefault(); });  // only true if a save failed or is in flight
+
+// Theme and box sizes live in settings.json, not localStorage: the app gets a new port (origin) every launch.
+let settings = {};
+function setTheme(t) { document.documentElement.dataset.theme = t; $('themes').theme.value = t;
+  $('modes').firstElementChild.disabled = ['neon', 'space'].includes(t);  // always-dark themes
+  for (const k in boxes) boxes[k].align();  // each theme has its own font
+}
+// Dark colours live in @media (prefers-color-scheme: dark) blocks; forcing a mode rewrites their condition.
+const darkRules = [...document.styleSheets[0].cssRules].filter(r => r.media?.mediaText.includes('prefers-color-scheme'));
+function setMode(m) {
+  document.documentElement.dataset.mode = m; $('modes').mode.value = m;
+  for (const r of darkRules) r.media.mediaText = { light: 'not all', dark: 'all' }[m] || '(prefers-color-scheme: dark)';
+}
+function setSplit(pct) {
+  settings.split = pct && Math.min(75, Math.max(25, pct));
+  if (pct) document.documentElement.style.setProperty('--split', settings.split + '%');
+  else document.documentElement.style.removeProperty('--split');
+  $('colDivider').setAttribute('aria-valuenow', Math.round(settings.split || 50));
+}
+// Boxes always grow to fit their text; this is only the least height Notes takes.
+function setNotesHeight(px) {
+  settings.notesHeight = px && Math.min(2000, Math.max(100, Math.round(px)));
+  $('notes').style.minHeight = px ? settings.notesHeight + 'px' : '';
+  $('rowDivider').setAttribute('aria-valuenow', settings.notesHeight || 180);
+}
+const saveSettings = () => store('/api/settings', settings);
+fetch('/api/settings').then(r => r.json()).then(s => {
+  settings = s; setTheme(s.theme || 'neon'); setMode(s.mode || 'system'); setSplit(s.split);
+  setNotesHeight(parseFloat(s.notesHeight));  // was once saved as "300px"
+});
+$('themes').onchange = e => {
+  settings.theme = e.target.value; setTheme(settings.theme); saveSettings();
+};
+$('modes').onchange = e => { settings.mode = e.target.value; setMode(settings.mode); saveSettings(); };
+
+// `move` gets the pointer event while dragging, `nudge` gets -1 or 1 from the arrow keys, `reset` is a double-click.
+function dragLine(el, [less, more], move, nudge, reset) {
+  el.onpointerdown = e => { e.preventDefault(); el.setPointerCapture(e.pointerId); };
+  el.onpointermove = e => { if (el.hasPointerCapture(e.pointerId)) move(e); };
+  el.onlostpointercapture = saveSettings;
+  el.ondblclick = () => { reset(); saveSettings(); };
+  el.onkeydown = e => {
+    if (e.altKey || e.key !== less && e.key !== more) return;
+    e.preventDefault(); nudge(e.key === less ? -1 : 1); saveSettings();
+  };
+}
+dragLine($('colDivider'), ['ArrowLeft', 'ArrowRight'], e => {
+  const m = document.querySelector('main'), pad = parseFloat(getComputedStyle(m).paddingLeft), r = m.getBoundingClientRect();
+  setSplit((e.clientX - r.left - pad) / (r.width - 2 * pad) * 100);
+}, by => setSplit((settings.split || 50) + 2 * by), () => setSplit());
+dragLine($('rowDivider'), ['ArrowUp', 'ArrowDown'], e => {
+  const line = $('rowDivider').getBoundingClientRect(), box = $('notes').getBoundingClientRect();
+  setNotesHeight(box.height + e.clientY - (line.top + line.height / 2));  // keeps the line under the pointer
+}, by => setNotesHeight($('notes').offsetHeight + 20 * by), () => setNotesHeight());
+
+load(day);
+</script>
+</body>
+</html>
